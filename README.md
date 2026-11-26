@@ -38,6 +38,17 @@ O `pubspec.lock` gerado no primeiro `pub get` trava as versões. O
 | **Config** | Lê as 17 chaves via `GETCFG`, edita com `SET` dentro dos limites, `RESETCFG`. |
 | **Lutas** | Sessões gravadas, métricas estimadas e exportação CSV/JSON. |
 
+## Releases automáticas (GitHub Actions)
+
+O workflow [.github/workflows/android-release.yml](.github/workflows/android-release.yml) roda a análise e os testes, depois gera o APK de release:
+
+- **Push na `main`:** publica uma Release `v<versão>-build.<n>` com o APK assinado e também deixa o APK como artefato da execução.
+- **Pull request para a `main`:** gera o APK como artefato da execução, sem criar Release.
+
+A versão vem de `version:` no `pubspec.yaml`. O número do build é o número da execução no GitHub.
+
+O APK é assinado com a chave da equipe, guardada nos Secrets do repositório: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. Por isso as versões novas instalam por cima das antigas. Para gerar um release assinado localmente, crie `android/key.properties` (não vai para o Git) com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`. Sem esse arquivo, o build usa a chave de debug.
+
 ## Identidade visual
 
 O visual segue o site da Vulkaris Robotics Team (vulkaris.vercel.app).
