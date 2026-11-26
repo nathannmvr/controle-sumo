@@ -88,7 +88,7 @@ jobs:
             "dist/vulkaris-sumo-v${{ steps.version.outputs.name }}-build${{ github.run_number }}.apk"
           rm -f android/key.properties
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vulkaris-sumo-apk-build${{ github.run_number }}
           path: dist/*.apk
@@ -103,7 +103,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: vulkaris-sumo-apk-build${{ github.run_number }}
           path: dist
