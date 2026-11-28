@@ -71,7 +71,7 @@ que responde como o firmware:
 - Mesmos comandos, respostas `OK`/`ERR`/`CFG` e Status/Sensores a cada 500 ms.
 - Recusas iguais às do robô: `ERR,START,TEST` com TEST=1, `ERR,CFG,STATE`
   fora de STOP, `ERR,CFG,RANGE` com RMIN > RMAX.
-- Contagem de 3 s no modo AUTO; o modo MANUAL inicia imediatamente. O limite
+- AUTO entra em busca imediatamente; MANUAL também inicia sem contagem. O limite
   `MANUAL` é aplicado ao `DRIVE` e o dead-man é de 350 ms.
 - Um dojo de 154 cm com um adversário andando, Sharp com cone de visão e os
   TCRT5000 nos cantos.

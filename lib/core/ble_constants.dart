@@ -26,7 +26,8 @@ class BleConstants {
 
 enum RobotState {
   stopped('STOP', 'PARADO'),
-  counting('COUNT', 'CONTAGEM'),
+  // Mantido para interpretar status de firmware antigo; novas partidas não usam COUNT.
+  counting('COUNT', 'INICIANDO'),
   searching('SEARCH', 'EM BUSCA'),
   attacking('ATTACK', 'ATACANDO'),
   evading('EDGE', 'FUGINDO DA BORDA'),

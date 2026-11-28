@@ -14,7 +14,7 @@ import 'robot_controller.dart';
 /// Registro pós-combate: grava cada notificação de Status/Sensores com o
 /// horário de recepção no celular (`received_at`).
 ///
-/// Sessões automáticas começam quando o robô sai de STOP (COUNT no AUTO ou
+/// Sessões automáticas começam quando o robô sai de STOP (SEARCH no AUTO ou
 /// MANUAL imediato) e terminam ao voltar a STOP/FAULT ou ao perder o link.
 class SessionRecorder extends ChangeNotifier {
   SessionRecorder({

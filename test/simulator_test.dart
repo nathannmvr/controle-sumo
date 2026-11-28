@@ -101,8 +101,8 @@ void main() {
 
       await robot.setConfig('TEST', '0');
       final start = await robot.start();
-      expect(start.response?.raw, 'OK,START,COUNT');
-      expect(robot.status?.state, RobotState.counting);
+      expect(start.response?.raw, 'OK,START,SEARCH');
+      expect(robot.status?.state, RobotState.searching);
       expect(config.canEdit, isFalse);
       expect((await config.save(left, '0')).success, isFalse);
 
@@ -140,8 +140,8 @@ void main() {
     expect((await robot.setStrategy(RobotStrategy.aggressive)).statusConfirmed, isTrue);
     expect(robot.status?.strategy, RobotStrategy.aggressive);
 
-    await robot.start();
-    await Future<void>.delayed(const Duration(milliseconds: 3400));
+    final start = await robot.start();
+    expect(start.response?.raw, 'OK,START,SEARCH');
     expect(robot.status?.state.isAutonomousMotion, isTrue);
     expect(robot.status?.mode, OperationMode.automatic);
 

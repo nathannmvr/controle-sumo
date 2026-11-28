@@ -48,7 +48,6 @@ class SimulatedRobot implements RobotLink {
   RobotStrategy _strategy = RobotStrategy.circular;
   final Map<String, String> _cfg = _defaults();
 
-  DateTime _countUntil = DateTime.now();
   DateTime _lastDrive = DateTime.now();
   int _driveLeft = 0;
   int _driveRight = 0;
@@ -181,16 +180,15 @@ class SimulatedRobot implements RobotLink {
       case 'INICIAR':
         if (!stopped) return _respond('ERR,START,STATE');
         if (_cfg['TEST'] == '1') return _respond('ERR,START,TEST');
-        if (_edges.where((e) => e).length >= 2) return _respond('ERR,START,EDGE');
+        if (_edges.every((e) => e)) return _respond('ERR,START,EDGE');
         if (_mode == OperationMode.manual) {
           _lastDrive = DateTime.now();
           _driveLeft = _driveRight = 0;
           _setState(RobotState.manual);
           _respond('OK,START,MANUAL');
         } else {
-          _countUntil = DateTime.now().add(const Duration(seconds: 3));
-          _setState(RobotState.counting);
-          _respond('OK,START,COUNT');
+          _setState(RobotState.searching);
+          _respond('OK,START,SEARCH');
         }
       case 'STOP':
       case 'PARAR':
@@ -281,16 +279,6 @@ class SimulatedRobot implements RobotLink {
     var left = 0.0;
     var right = 0.0;
     switch (_state) {
-      case RobotState.counting:
-        if (!now.isBefore(_countUntil)) {
-          if (_mode == OperationMode.manual) {
-            _lastDrive = now;
-            _driveLeft = _driveRight = 0;
-            _setState(RobotState.manual);
-          } else {
-            _setState(RobotState.searching);
-          }
-        }
       case RobotState.manual:
         if (now.difference(_lastDrive) > BleConstants.firmwareDeadman) {
           _driveLeft = _driveRight = 0;

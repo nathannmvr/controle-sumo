@@ -32,7 +32,7 @@ LedSpec ledFor(RobotController robot) {
     case RobotState.counting:
       return const LedSpec(
         SumoColors.ledYellow,
-        'Amarelo piscante: contagem AUTO de 3 s',
+        'Amarelo piscante: partida pendente',
         blink: Duration(milliseconds: 250),
       );
     case RobotState.searching:

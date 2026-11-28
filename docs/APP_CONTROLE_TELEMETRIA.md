@@ -56,7 +56,7 @@ Os comandos são enviados em texto simples (ASCII/UTF-8 maiúsculo ou minúsculo
 
 | Comando | Sinônimo | Condição no Firmware | Ação Executada |
 | :--- | :--- | :--- | :--- |
-| `START` | `INICIAR` | Robô `PARADO`, BLE conectado, ESC inicializada, `TEST=0`, sem falha e sem borda dupla. | Em `AUTO`, inicia a contagem de 3 segundos (`COUNT`); em `MANUAL`, entra imediatamente em `MANUAL`. |
+| `START` | `INICIAR` | Robô `PARADO`, BLE conectado, ESC inicializada, `TEST=0`, sem falha e sem borda dupla. | Entra imediatamente em `SEARCH` no modo `AUTO` ou em `MANUAL` no modo manual. |
 | `STOP` | `PARAR` | Qualquer estado operacional. | Solicita neutro, limpa falha travada e retorna a `PARADO`. Não interrompe uma gravação OTA já em andamento. |
 | `S1` | `1` | Apenas quando `PARADO`. | Seleciona **Estratégia 1: Busca Circular** (giro contínuo no próprio eixo). |
 | `S2` | `2` | Apenas quando `PARADO`. | Seleciona **Estratégia 2: Zigue-Zague** (alternância de giros e avanços). |
@@ -75,7 +75,7 @@ Uma resposta `OK` confirma que o firmware aceitou o comando. A interface ainda d
 
 #### Respostas da característica Resposta
 
-* Aceitação: `OK,START,COUNT` (AUTO), `OK,START,MANUAL` (modo manual imediato), `OK,STOP,STOP`, `OK,MODE,AUTO`, `OK,MODE,MANUAL`, `OK,STRAT,S1`–`S3`, `OK,STATUS`, `OK,CFG,<CHAVE>,<VALOR>` e `OK,RESETCFG`.
+* Aceitação: `OK,START,SEARCH` (AUTO imediato), `OK,START,MANUAL` (manual imediato), `OK,STOP,STOP`, `OK,MODE,AUTO`, `OK,MODE,MANUAL`, `OK,STRAT,S1`–`S3`, `OK,STATUS`, `OK,CFG,<CHAVE>,<VALOR>` e `OK,RESETCFG`.
 * Recusa de partida: `ERR,START,LINK`, `ERR,START,STATE`, `ERR,START,ESC`, `ERR,START,TEST` ou `ERR,START,EDGE`.
 * Recusa de ajuste: `ERR,CFG,STATE`, `ERR,CFG,KEY`, `ERR,CFG,RANGE`, `ERR,CFG,FORMAT` ou `ERR,CFG,SAVE`. Alterações de modo e estratégia também podem retornar `ERR,MODE,STATE` e `ERR,STRAT,STATE`.
 * Leitura: `CFG,<CHAVE>,<VALOR>`.
@@ -127,10 +127,10 @@ Os pacotes foram projetados para ter no máximo 20 bytes, garantindo integridade
 * **Campos:**
   1. **Estado (`String`):**
      * `STOP`: Parado, canais da ESC em neutro.
-     * `COUNT`: Contagem regressiva de 3s antes do início autônomo. O modo manual não passa por `COUNT`.
+     * `COUNT`: Estado legado de partida pendente; novas partidas não passam por esse estado.
      * `SEARCH`: Varrendo o dojo à procura do adversário.
      * `ATTACK`: Alvo avistado por um ou mais sensores Sharp; avançando/alinhando.
-     * `EDGE`: Linha branca detectada; executando manobra de fuga/recuo.
+     * `EDGE`: Linha branca detectada; recuando para longe da borda, girando para o lado oposto e retomando a busca. Em `AUTO`, a detecção não deve parar os motores nem entrar em `FAULT`.
      * `MANUAL`: Controle manual ativo; depende de comandos recentes do app.
      * `FAULT`: Falha travada. Um comando `STOP` normal aparece como `STOP`, não `FAULT`.
      * `OTA`: Modo de atualização de firmware por Wi-Fi em andamento.
@@ -164,7 +164,7 @@ O rótulo `OTA` é informativo: a atualização Wi-Fi bloqueia o loop principal,
    * **Vermelho Piscante Rápido:** Falha travada (`FAULT`).
    * **Vermelho Piscante Lento:** BLE desconectado.
    * **Azul Contínuo:** Conectado e `PARADO`.
-   * **Amarelo Piscante:** `CONTAGEM` autônoma (3s).
+   * **Amarelo Piscante:** partida pendente (`COUNT`, legado).
    * **Verde Contínuo:** `BUSCANDO` ou `ATACANDO`.
    * **Ciano Contínuo:** Controle `MANUAL` ativo.
    * **Amarelo Contínuo:** `FUGINDO` da borda.
@@ -259,7 +259,7 @@ O layout deve ser voltado para **uso em competição**: botões grandes, contras
 |                                                       |
 |  +-----------------------+ +-----------------------+  |
 |  |     [ INICIAR ]       | |      [ STATUS ]       |  |
-|  |  (AUTO: contagem 3s)  | |   (Forçar Leitura)    |  |
+|  |  (AUTO: busca imediata) | |   (Forçar Leitura)    |  |
 |  +-----------------------+ +-----------------------+  |
 +-------------------------------------------------------+
 ```
@@ -268,7 +268,7 @@ O layout deve ser voltado para **uso em competição**: botões grandes, contras
 
 * Dois eixos de comando entre -100 e 100 (acelerador `T` e direção `G`) convertidos pelo app em `E=clamp(T+G)` e `D=clamp(T-G)`, enviados em `DRIVE,<E>,<D>`. O firmware limita a velocidade pelo parâmetro `MANUAL` (padrão 100%).
 * Manter pressionado um controle de habilitação (dead-man) enquanto dirige. O app envia um pacote `DRIVE` a cada 100 ms enquanto o controle está ativo; se os pacotes pararem por mais de 350 ms, o firmware põe os motores em neutro e retorna a `STOP`.
-* A troca de modo exige `STOP`. Em modo manual, `START` habilita o controle imediatamente, sem contagem de 3 segundos. A detecção de qualquer sensor de borda no modo manual para os motores e entra em `FAULT`; não executa uma manobra autônoma de fuga.
+* A troca de modo exige `STOP`. `START` habilita AUTO ou MANUAL imediatamente, sem contagem regressiva. A detecção de qualquer sensor de borda no modo manual para os motores e entra em `FAULT`; a fuga automática de borda é executada somente em `AUTO`.
 * Ao enviar o app para segundo plano, perder foco, liberar o dead-man ou tocar em `STOP`, parar de enviar comandos. O dead-man do firmware permanece como proteção independente do app.
 
 ### 3.4. Tela 4: Configuração
@@ -330,7 +330,7 @@ class BleConstants {
 
 enum RobotState {
   stopped,     // STOP
-  counting,    // COUNT (3 segundos de partida no AUTO)
+  counting,    // COUNT legado (partida pendente em firmware anterior)
   searching,   // SEARCH
   attacking,   // ATTACK
   evading,     // EDGE (fuga da borda)

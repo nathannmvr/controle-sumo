@@ -61,9 +61,7 @@ class ManualDriveController extends ChangeNotifier with WidgetsBindingObserver {
     final s = robot.status;
     if (s == null) return 'Aguardando status do robô.';
     if (s.state == RobotState.counting) {
-      return s.mode == OperationMode.manual
-          ? 'Iniciando controle manual…'
-          : 'Contagem de 3 s…';
+      return 'Aguardando o robô iniciar…';
     }
     if (s.state == RobotState.fault) {
       return 'FALHA (borda detectada no manual). Toque PARAR para limpar.';

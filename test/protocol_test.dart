@@ -108,6 +108,7 @@ void main() {
       expect(
           responseMatcherFor('SET,INVDIR,0')(r('OK,CFG,INVDIR,0')), isTrue);
       expect(responseMatcherFor('START')(r('OK,START,COUNT')), isTrue);
+      expect(responseMatcherFor('START')(r('OK,START,SEARCH')), isTrue);
       expect(responseMatcherFor('START')(r('OK,START,MANUAL')), isTrue);
       expect(responseMatcherFor('START')(r('ERR,START,EDGE')), isTrue);
       expect(responseMatcherFor('STOP')(r('OK,STOP,STOP')), isTrue);

@@ -120,7 +120,7 @@ class CockpitScreen extends StatelessWidget {
                           Text(
                               s?.mode == OperationMode.manual
                                   ? '(abrir setas)'
-                                  : '(contagem 3 s)',
+                                  : '(início imediato)',
                               style: const TextStyle(fontSize: 13)),
                         ],
                       ),
