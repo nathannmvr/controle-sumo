@@ -35,7 +35,7 @@ O `pubspec.lock` gerado no primeiro `pub get` trava as versões. O
 | **Cockpit** | Estado com a cor do LED do robô, modo AUTO/MANUAL, estratégia S1–S3, **PARAR**, **INICIAR** e **STATUS**, log de comandos/respostas. |
 | **Manual** | Tela cheia na horizontal. Setas frente/trás à esquerda e esquerda/direita à direita, que viram `DRIVE,E,D`. PARAR no centro. |
 | **Sensores** | Barras dos 3 Sharp, histórico de ~30 s, chassi com os 4 TCRT5000, gravação manual. |
-| **Config** | Lê as 17 chaves via `GETCFG`, edita com `SET` dentro dos limites, `RESETCFG`. |
+| **Config** | Lê as 19 chaves via `GETCFG`, edita com `SET` dentro dos limites, `RESETCFG`. Inclui inversão independente dos motores esquerdo e direito. |
 | **Lutas** | Sessões gravadas, métricas estimadas e exportação CSV/JSON. |
 
 ## Releases automáticas (GitHub Actions)
@@ -67,7 +67,8 @@ que responde como o firmware:
 - Mesmos comandos, respostas `OK`/`ERR`/`CFG` e Status/Sensores a cada 500 ms.
 - Recusas iguais às do robô: `ERR,START,TEST` com TEST=1, `ERR,CFG,STATE`
   fora de STOP, `ERR,CFG,RANGE` com RMIN > RMAX.
-- Contagem de 3 s, o limite `MANUAL` aplicado ao `DRIVE` e o dead-man de 350 ms.
+- Contagem de 3 s no modo AUTO; o modo MANUAL inicia imediatamente. O limite
+  `MANUAL` é aplicado ao `DRIVE` e o dead-man é de 350 ms.
 - Um dojo de 154 cm com um adversário andando, Sharp com cone de visão e os
   TCRT5000 nos cantos.
 - No autônomo, busca conforme S1/S2/S3, ataque ao ver o alvo e fuga da

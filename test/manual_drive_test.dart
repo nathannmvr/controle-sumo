@@ -30,10 +30,10 @@ void main() {
     robot.dispose();
   });
 
-  test('com a tela aberta o robô permanece em MANUAL após a contagem', () async {
+  test(
+      'com a tela aberta o modo MANUAL começa sem contagem regressiva', () async {
     manual.attach();
     expect((await robot.start()).success, isTrue);
-    await wait(3300);
     expect(robot.status?.state, RobotState.manual);
     expect(manual.sending, isTrue);
 
@@ -47,7 +47,6 @@ void main() {
   test('setas viram DRIVE: frente, giro e soltar', () async {
     manual.attach();
     await robot.start();
-    await wait(3300);
     expect(manual.canDrive, isTrue);
 
     manual.setArrow(DriveArrow.forward, true);
@@ -76,7 +75,6 @@ void main() {
   test('sair da tela para os envios e o firmware volta a STOP', () async {
     manual.attach();
     await robot.start();
-    await wait(3300);
     expect(robot.status?.state, RobotState.manual);
 
     manual.detach();
@@ -88,7 +86,6 @@ void main() {
   test('PARAR solta as setas e encerra o manual', () async {
     manual.attach();
     await robot.start();
-    await wait(3300);
     manual.setArrow(DriveArrow.forward, true);
     final o = await robot.stop();
     expect(o.statusConfirmed, isTrue);

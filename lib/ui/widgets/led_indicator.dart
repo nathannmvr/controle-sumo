@@ -30,8 +30,11 @@ LedSpec ledFor(RobotController robot) {
     case RobotState.stopped:
       return const LedSpec(SumoColors.ledBlue, 'Azul contínuo: conectado e parado');
     case RobotState.counting:
-      return const LedSpec(SumoColors.ledYellow, 'Amarelo piscante: contagem de 3 s',
-          blink: Duration(milliseconds: 250));
+      return const LedSpec(
+        SumoColors.ledYellow,
+        'Amarelo piscante: contagem AUTO de 3 s',
+        blink: Duration(milliseconds: 250),
+      );
     case RobotState.searching:
     case RobotState.attacking:
       return const LedSpec(SumoColors.ledGreen, 'Verde contínuo: buscando/atacando');

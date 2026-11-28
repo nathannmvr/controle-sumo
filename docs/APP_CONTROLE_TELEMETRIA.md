@@ -56,13 +56,13 @@ Os comandos são enviados em texto simples (ASCII/UTF-8 maiúsculo ou minúsculo
 
 | Comando | Sinônimo | Condição no Firmware | Ação Executada |
 | :--- | :--- | :--- | :--- |
-| `START` | `INICIAR` | Robô `PARADO`, BLE conectado, ESC inicializada, `TEST=0`, sem falha e sem borda dupla. | Inicia a contagem de 3 segundos e então entra no modo selecionado (`AUTO` ou `MANUAL`). |
+| `START` | `INICIAR` | Robô `PARADO`, BLE conectado, ESC inicializada, `TEST=0`, sem falha e sem borda dupla. | Em `AUTO`, inicia a contagem de 3 segundos (`COUNT`); em `MANUAL`, entra imediatamente em `MANUAL`. |
 | `STOP` | `PARAR` | Qualquer estado operacional. | Solicita neutro, limpa falha travada e retorna a `PARADO`. Não interrompe uma gravação OTA já em andamento. |
 | `S1` | `1` | Apenas quando `PARADO`. | Seleciona **Estratégia 1: Busca Circular** (giro contínuo no próprio eixo). |
 | `S2` | `2` | Apenas quando `PARADO`. | Seleciona **Estratégia 2: Zigue-Zague** (alternância de giros e avanços). |
 | `S3` | `3` | Apenas quando `PARADO`. | Seleciona **Estratégia 3: Agressivo** (busca mais rápida; ataque central usa 70% por padrão). |
 | `MODE,AUTO` | - | Apenas quando `PARADO`. | Seleciona operação autônoma; a partida ainda exige `START`. |
-| `MODE,MANUAL` | - | Apenas quando `PARADO`. | Seleciona controle manual; a partida ainda exige `START` e contagem de 3 segundos. |
+| `MODE,MANUAL` | - | Apenas quando `PARADO`. | Seleciona controle manual; `START` habilita o controle imediatamente, sem contagem regressiva. |
 | `DRIVE,<E>,<D>` | - | Apenas no estado `MANUAL`; cada valor entre -100 e 100. | Atualiza a velocidade desejada das rodas esquerda e direita. O firmware aplica o limite `MANUAL`. |
 | `GETCFG,<CHAVE>` | - | Robô conectado. | Lê um parâmetro e recebe `CFG,<CHAVE>,<VALOR>` na característica Resposta. |
 | `SET,<CHAVE>,<VALOR>` | - | Apenas quando `PARADO`, sem falha. | Valida e salva na NVS; responde `OK,CFG,...` ou `ERR,...`. |
@@ -75,7 +75,7 @@ Uma resposta `OK` confirma que o firmware aceitou o comando. A interface ainda d
 
 #### Respostas da característica Resposta
 
-* Aceitação: `OK,START,COUNT`, `OK,STOP,STOP`, `OK,MODE,AUTO`, `OK,MODE,MANUAL`, `OK,STRAT,S1`–`S3`, `OK,STATUS`, `OK,CFG,<CHAVE>,<VALOR>` e `OK,RESETCFG`.
+* Aceitação: `OK,START,COUNT` (AUTO), `OK,START,MANUAL` (modo manual imediato), `OK,STOP,STOP`, `OK,MODE,AUTO`, `OK,MODE,MANUAL`, `OK,STRAT,S1`–`S3`, `OK,STATUS`, `OK,CFG,<CHAVE>,<VALOR>` e `OK,RESETCFG`.
 * Recusa de partida: `ERR,START,LINK`, `ERR,START,STATE`, `ERR,START,ESC`, `ERR,START,TEST` ou `ERR,START,EDGE`.
 * Recusa de ajuste: `ERR,CFG,STATE`, `ERR,CFG,KEY`, `ERR,CFG,RANGE`, `ERR,CFG,FORMAT` ou `ERR,CFG,SAVE`. Alterações de modo e estratégia também podem retornar `ERR,MODE,STATE` e `ERR,STRAT,STATE`.
 * Leitura: `CFG,<CHAVE>,<VALOR>`.
@@ -92,6 +92,8 @@ A característica Resposta armazena somente a resposta mais recente. Portanto, o
 | :--- | :--- | ---: | :--- |
 | `TEST` | modo de teste (1 bloqueia os motores) | `1` | `0` ou `1` |
 | `BLEFS` | parar quando o BLE desconectar | `1` | `0` ou `1` |
+| `INVESQ` | inverter o sentido do motor esquerdo | `0` | `0` ou `1` |
+| `INVDIR` | inverter o sentido do motor direito | `1` | `0` ou `1` |
 | `EDGE` | nível lógico que indica borda | `1` (`HIGH`) | `0` ou `1` |
 | `SEARCH` | velocidade de busca (%) | `26` | `0–100` |
 | `ALIGN` | velocidade de alinhamento (%) | `29` | `0–100` |
@@ -108,13 +110,13 @@ A característica Resposta armazena somente a resposta mais recente. Portanto, o
 | `RMAX` | recuo máximo da borda (ms) | `600` | `50–2000` e ≥ `RMIN` |
 | `TURN` | duração do giro de fuga (ms) | `230` | `50–1000` |
 
-Exemplos: `GETCFG,SEARCH` → `CFG,SEARCH,26`; `SET,SEARCH,30` → `OK,CFG,SEARCH,30`. `RESETCFG` restaura os padrões e seleciona `AUTO`/`S1`. O app deve recarregar os valores ao conectar e refletir o valor confirmado pelo firmware, não apenas o valor digitado.
+Exemplos: `GETCFG,SEARCH` → `CFG,SEARCH,26`; `SET,SEARCH,30` → `OK,CFG,SEARCH,30`; `GETCFG,INVESQ` → `CFG,INVESQ,0`; `SET,INVDIR,0` → `OK,CFG,INVDIR,0`. `INVESQ` e `INVDIR` são independentes e aceitam somente `0` ou `1`. `RESETCFG` restaura os padrões e seleciona `AUTO`/`S1`. O app deve recarregar os valores ao conectar e refletir o valor confirmado pelo firmware, não apenas o valor digitado.
 
 O modo de operação e a estratégia não são persistidos: após reiniciar o ESP32, ele retorna a `AUTO`/`S1`. Ao ajustar `RMIN` para um valor acima do `RMAX` atual, salve `RMAX` primeiro; o firmware rejeita combinações inválidas.
 
 O app deve exigir confirmação explícita antes de desligar `TEST` ou `BLEFS`. `TEST=0` apenas habilita os motores; não inicia o robô. `BLEFS=0` permite que o robô autônomo continue após a perda do link. Em controle manual, um dead-man fixo de 350 ms continua ativo mesmo com `BLEFS=0`.
 
-Pinos, PWM/frequência, neutro e limites elétricos da ESC, modo MIX, inversões dos motores e credenciais OTA permanecem no firmware por dependerem da montagem e calibração física. Não devem ser expostos como controles comuns do app.
+Pinos, PWM/frequência, neutro e limites elétricos da ESC, modo MIX e credenciais OTA permanecem no firmware por dependerem da montagem e calibração física. Não devem ser expostos como controles comuns do app.
 
 ### 1.6. Protocolo de Pacotes de Telemetria
 
@@ -125,7 +127,7 @@ Os pacotes foram projetados para ter no máximo 20 bytes, garantindo integridade
 * **Campos:**
   1. **Estado (`String`):**
      * `STOP`: Parado, canais da ESC em neutro.
-     * `COUNT`: Contagem regressiva de 3s para início do combate.
+     * `COUNT`: Contagem regressiva de 3s antes do início autônomo. O modo manual não passa por `COUNT`.
      * `SEARCH`: Varrendo o dojo à procura do adversário.
      * `ATTACK`: Alvo avistado por um ou mais sensores Sharp; avançando/alinhando.
      * `EDGE`: Linha branca detectada; executando manobra de fuga/recuo.
@@ -162,7 +164,7 @@ O rótulo `OTA` é informativo: a atualização Wi-Fi bloqueia o loop principal,
    * **Vermelho Piscante Rápido:** Falha travada (`FAULT`).
    * **Vermelho Piscante Lento:** BLE desconectado.
    * **Azul Contínuo:** Conectado e `PARADO`.
-   * **Amarelo Piscante:** `CONTAGEM` (3s).
+   * **Amarelo Piscante:** `CONTAGEM` autônoma (3s).
    * **Verde Contínuo:** `BUSCANDO` ou `ATACANDO`.
    * **Ciano Contínuo:** Controle `MANUAL` ativo.
    * **Amarelo Contínuo:** `FUGINDO` da borda.
@@ -257,7 +259,7 @@ O layout deve ser voltado para **uso em competição**: botões grandes, contras
 |                                                       |
 |  +-----------------------+ +-----------------------+  |
 |  |     [ INICIAR ]       | |      [ STATUS ]       |  |
-|  |    (Contagem 3s)      | |   (Forçar Leitura)    |  |
+|  |  (AUTO: contagem 3s)  | |   (Forçar Leitura)    |  |
 |  +-----------------------+ +-----------------------+  |
 +-------------------------------------------------------+
 ```
@@ -266,13 +268,13 @@ O layout deve ser voltado para **uso em competição**: botões grandes, contras
 
 * Dois eixos de comando entre -100 e 100 (acelerador `T` e direção `G`) convertidos pelo app em `E=clamp(T+G)` e `D=clamp(T-G)`, enviados em `DRIVE,<E>,<D>`. O firmware limita a velocidade pelo parâmetro `MANUAL` (padrão 100%).
 * Manter pressionado um controle de habilitação (dead-man) enquanto dirige. O app envia um pacote `DRIVE` a cada 100 ms enquanto o controle está ativo; se os pacotes pararem por mais de 350 ms, o firmware põe os motores em neutro e retorna a `STOP`.
-* A troca de modo exige `STOP`. A entrada no modo manual também passa pela contagem de 3 segundos. A detecção de qualquer sensor de borda no modo manual para os motores e entra em `FAULT`; não executa uma manobra autônoma de fuga.
+* A troca de modo exige `STOP`. Em modo manual, `START` habilita o controle imediatamente, sem contagem de 3 segundos. A detecção de qualquer sensor de borda no modo manual para os motores e entra em `FAULT`; não executa uma manobra autônoma de fuga.
 * Ao enviar o app para segundo plano, perder foco, liberar o dead-man ou tocar em `STOP`, parar de enviar comandos. O dead-man do firmware permanece como proteção independente do app.
 
 ### 3.4. Tela 4: Configuração
 
 * Carregar as chaves conhecidas via `GETCFG,<CHAVE>` ao conectar; exibir valores recebidos do firmware e não presumir que a gravação foi aceita.
-* Editar velocidades, alcances, calibração Sharp, polaridade de borda e tempos de manobra dentro dos limites publicados na seção 1.5.
+* Editar velocidades, alcances, calibração Sharp, polaridade de borda e tempos de manobra dentro dos limites publicados na seção 1.5. O grupo **Motores** oferece interruptores independentes para `INVESQ` (padrão `0`) e `INVDIR` (padrão `1`); ambos aceitam apenas `0` ou `1`.
 * Para salvar, enviar `SET,<CHAVE>,<VALOR>` e aguardar `OK,CFG,...`. Em caso de `ERR`, manter o valor anterior e explicar o motivo.
 * Bloquear edição quando o robô não estiver em `STOP`. A opção `TEST=0` precisa de confirmação destacada (“os motores poderão se mover após START”); `BLEFS=0` precisa confirmar que a autonomia continuará após desconexão.
 * Disponibilizar `RESETCFG` com confirmação. O firmware restaura padrões e volta para `AUTO`/`S1`.
@@ -328,7 +330,7 @@ class BleConstants {
 
 enum RobotState {
   stopped,     // STOP
-  counting,    // COUNT (3 segundos de partida)
+  counting,    // COUNT (3 segundos de partida no AUTO)
   searching,   // SEARCH
   attacking,   // ATTACK
   evading,     // EDGE (fuga da borda)

@@ -72,16 +72,55 @@ void main() {
     }
   });
 
-  test('manual: contagem, DRIVE e dead-man de 350 ms', () async {
+  test('inversões independentes só são editáveis em STOP', () async {
+    final config = ConfigController(robot);
+    try {
+      await config.loadAll();
+      final left = configSpecFor('INVESQ')!;
+      final right = configSpecFor('INVDIR')!;
+      expect(config.value('INVESQ'), '0');
+      expect(config.value('INVDIR'), '1');
+      expect(config.canEdit, isTrue);
+
+      final leftSaved = await config.save(left, '1');
+      expect(leftSaved.success, isTrue);
+      expect(leftSaved.command, 'SET,INVESQ,1');
+      expect(leftSaved.response?.raw, 'OK,CFG,INVESQ,1');
+      expect(config.value('INVESQ'), '1');
+      expect(config.value('INVDIR'), '1');
+
+      final rightSaved = await config.save(right, '0');
+      expect(rightSaved.success, isTrue);
+      expect(rightSaved.command, 'SET,INVDIR,0');
+      expect(rightSaved.response?.raw, 'OK,CFG,INVDIR,0');
+      expect(config.value('INVESQ'), '1');
+      expect(config.value('INVDIR'), '0');
+
+      expect((await robot.getConfig('INVESQ')).response?.raw, 'CFG,INVESQ,1');
+      expect((await robot.getConfig('INVDIR')).response?.raw, 'CFG,INVDIR,0');
+
+      await robot.setConfig('TEST', '0');
+      final start = await robot.start();
+      expect(start.response?.raw, 'OK,START,COUNT');
+      expect(robot.status?.state, RobotState.counting);
+      expect(config.canEdit, isFalse);
+      expect((await config.save(left, '0')).success, isFalse);
+
+      await robot.stop();
+      expect(config.canEdit, isTrue);
+    } finally {
+      config.dispose();
+    }
+  });
+
+  test('manual: START imediato, DRIVE e dead-man de 350 ms', () async {
     expect((await robot.setConfig('TEST', '0')).success, isTrue);
     final mode = await robot.setMode(OperationMode.manual);
     expect(mode.statusConfirmed, isTrue);
 
     final start = await robot.start();
     expect(start.success, isTrue);
-    expect(robot.status?.state, RobotState.counting);
-
-    await Future<void>.delayed(const Duration(milliseconds: 3200));
+    expect(start.response?.raw, 'OK,START,MANUAL');
     expect(robot.status?.state, RobotState.manual);
 
     // Envia DRIVE a cada 100 ms por 1 s: continua em MANUAL.

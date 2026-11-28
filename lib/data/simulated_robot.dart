@@ -182,9 +182,16 @@ class SimulatedRobot implements RobotLink {
         if (!stopped) return _respond('ERR,START,STATE');
         if (_cfg['TEST'] == '1') return _respond('ERR,START,TEST');
         if (_edges.where((e) => e).length >= 2) return _respond('ERR,START,EDGE');
-        _countUntil = DateTime.now().add(const Duration(seconds: 3));
-        _setState(RobotState.counting);
-        _respond('OK,START,COUNT');
+        if (_mode == OperationMode.manual) {
+          _lastDrive = DateTime.now();
+          _driveLeft = _driveRight = 0;
+          _setState(RobotState.manual);
+          _respond('OK,START,MANUAL');
+        } else {
+          _countUntil = DateTime.now().add(const Duration(seconds: 3));
+          _setState(RobotState.counting);
+          _respond('OK,START,COUNT');
+        }
       case 'STOP':
       case 'PARAR':
         _driveLeft = _driveRight = 0;

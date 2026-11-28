@@ -72,6 +72,14 @@ void main() {
       final manualGet = RobotResponse.parse('CFG,MANUAL,100');
       expect(manualGet.configKey, 'MANUAL');
       expect(manualGet.configValue, '100');
+
+      final leftMotorSet = RobotResponse.parse('OK,CFG,INVESQ,1');
+      expect(leftMotorSet.configKey, 'INVESQ');
+      expect(leftMotorSet.configValue, '1');
+
+      final rightMotorGet = RobotResponse.parse('CFG,INVDIR,0');
+      expect(rightMotorGet.configKey, 'INVDIR');
+      expect(rightMotorGet.configValue, '0');
     });
 
     test('erro conhecido tem mensagem legível', () {
@@ -90,12 +98,17 @@ void main() {
       expect(m(r('CFG,ALIGN,29')), isFalse);
       expect(m(r('OK,STOP,STOP')), isFalse);
       expect(m(r('ERR,CFG,KEY')), isTrue);
+      expect(
+          responseMatcherFor('GETCFG,INVESQ')(r('CFG,INVESQ,1')), isTrue);
     });
 
     test('SET, START, STOP, estratégia e modo', () {
       expect(responseMatcherFor('SET,RMIN,200')(r('OK,CFG,RMIN,200')), isTrue);
       expect(responseMatcherFor('SET,RMIN,200')(r('OK,CFG,RMAX,600')), isFalse);
+      expect(
+          responseMatcherFor('SET,INVDIR,0')(r('OK,CFG,INVDIR,0')), isTrue);
       expect(responseMatcherFor('START')(r('OK,START,COUNT')), isTrue);
+      expect(responseMatcherFor('START')(r('OK,START,MANUAL')), isTrue);
       expect(responseMatcherFor('START')(r('ERR,START,EDGE')), isTrue);
       expect(responseMatcherFor('STOP')(r('OK,STOP,STOP')), isTrue);
       expect(responseMatcherFor('S3')(r('OK,STRAT,S3')), isTrue);
@@ -131,13 +144,28 @@ void main() {
       expect(manual.validate('101'), isNotNull);
       expect(manual.validate('3.5'), isNotNull);
 
+      final invEsq = configSpecFor('INVESQ')!;
+      final invDir = configSpecFor('INVDIR')!;
+      expect(invEsq.defaultValue, '0');
+      expect(invDir.defaultValue, '1');
+      expect(invEsq.min, 0);
+      expect(invEsq.max, 1);
+      expect(invDir.min, 0);
+      expect(invDir.max, 1);
+      expect(invEsq.validate('0'), isNull);
+      expect(invEsq.validate('1'), isNull);
+      expect(invDir.validate('1'), isNull);
+      expect(invDir.validate('0'), isNull);
+      expect(invEsq.validate('2'), isNotNull);
+      expect(invDir.validate('-1'), isNotNull);
+
       final shp = configSpecFor('SHP')!;
       expect(shp.validate('-0,935'), isNull);
       expect(shp.normalize('-0,935'), '-0.935');
       expect(shp.validate('0'), isNotNull);
       expect(shp.validate('NaN'), isNotNull);
 
-      expect(configKeys.length, 17);
+      expect(configKeys.length, 19);
     });
   });
 
