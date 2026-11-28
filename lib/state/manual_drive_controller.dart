@@ -6,109 +6,144 @@ import '../core/ble_constants.dart';
 import '../core/protocol.dart';
 import 'robot_controller.dart';
 
-/// Controle manual com dead-man: envia `DRIVE` a cada 100 ms somente
-/// enquanto o botão de habilitação está pressionado e o Status é `MANUAL`.
+enum DriveArrow { forward, backward, left, right }
+
+/// Controle manual por setas.
 ///
-/// O dead-man de 350 ms do firmware continua sendo a proteção independente.
+/// Enquanto a tela de controle manual está aberta ([attach]), o app está em
+/// primeiro plano e o Status é `MANUAL`, envia `DRIVE` a cada 100 ms, com as
+/// setas pressionadas ou `DRIVE,0,0` (parado). Esse envio contínuo é o que
+/// mantém o firmware em MANUAL: sem comandos por 350 ms ele volta a STOP.
+/// Ao sair da tela, minimizar o app, perder o link ou tocar PARAR, os envios
+/// param e o dead-man do firmware leva o robô a STOP.
 class ManualDriveController extends ChangeNotifier with WidgetsBindingObserver {
   ManualDriveController(this.robot) {
-    robot.addListener(_onRobotChanged);
-    _stopSub = robot.stopRequests.listen((_) => release(sendNeutral: false));
+    robot.addListener(_evaluate);
+    _stopSub = robot.stopRequests.listen((_) => releaseAll());
     WidgetsBinding.instance.addObserver(this);
   }
 
   final RobotController robot;
   late final StreamSubscription<void> _stopSub;
 
-  int _throttle = 0;
-  int _steering = 0;
-  bool _held = false;
+  final Set<DriveArrow> _pressed = {};
+  bool _attached = false;
+  bool _foreground = true;
   Timer? _timer;
   int packetsSent = 0;
 
-  /// Acelerador T (−100..100, positivo = frente).
-  int get throttle => _throttle;
+  bool isPressed(DriveArrow a) => _pressed.contains(a);
 
-  /// Direção G (−100..100, positivo = direita).
-  int get steering => _steering;
-  bool get deadmanHeld => _held;
+  /// Acelerador T: frente +100, trás −100.
+  int get throttle =>
+      (_pressed.contains(DriveArrow.forward) ? 100 : 0) -
+      (_pressed.contains(DriveArrow.backward) ? 100 : 0);
+
+  /// Direção G: direita +100, esquerda −100.
+  int get steering =>
+      (_pressed.contains(DriveArrow.right) ? 100 : 0) -
+      (_pressed.contains(DriveArrow.left) ? 100 : 0);
 
   /// Velocidades enviadas: E = clamp(T + G), D = clamp(T − G).
-  (int, int) get output => mixDrive(_throttle, _steering);
+  (int, int) get output => mixDrive(throttle, steering);
 
+  /// Status MANUAL recente e link pronto.
   bool get canDrive =>
       robot.canOperate && robot.status?.state == RobotState.manual;
+
+  /// Enviando `DRIVE` neste momento.
+  bool get sending => _timer != null;
 
   String? get blockedReason {
     if (!robot.isReady) return 'Robô desconectado.';
     if (robot.isStale) return 'Telemetria desatualizada.';
-    if (robot.status?.state != RobotState.manual) {
-      return 'Aguardando estado MANUAL no Status.';
+    final s = robot.status;
+    if (s == null) return 'Aguardando status do robô.';
+    if (s.state == RobotState.counting) return 'Contagem de 3 s…';
+    if (s.state == RobotState.fault) {
+      return 'FALHA (borda detectada no manual). Toque PARAR para limpar.';
+    }
+    if (s.state != RobotState.manual) {
+      return s.mode == OperationMode.manual
+          ? 'Modo MANUAL selecionado. Toque INICIAR (contagem de 3 s).'
+          : 'Selecione o modo MANUAL e toque INICIAR.';
     }
     return null;
   }
 
-  /// [throttle] e [steering] normalizados em −1..1.
-  void setAxes({required double throttle, required double steering}) {
-    final t = (throttle * 100).round().clamp(-100, 100);
-    final g = (steering * 100).round().clamp(-100, 100);
-    if (t == _throttle && g == _steering) return;
-    _throttle = t;
-    _steering = g;
+  /// A tela de controle manual abriu: pode manter o robô em MANUAL.
+  void attach() {
+    _attached = true;
+    _evaluate();
+  }
+
+  /// A tela fechou: para de enviar (o firmware volta a STOP em 350 ms).
+  void detach() {
+    _attached = false;
+    _pressed.clear();
+    // Chamado no dispose da tela: não notifica durante a desmontagem.
+    _stopTimer(sendNeutral: true, notify: false);
+  }
+
+  void setArrow(DriveArrow arrow, bool pressed) {
+    final changed = pressed ? _pressed.add(arrow) : _pressed.remove(arrow);
+    if (!changed) return;
+    if (_timer != null) _tick(); // aplica a mudança sem esperar o próximo ciclo
     notifyListeners();
   }
 
-  void press() {
-    if (_held || !canDrive) return;
-    _held = true;
-    packetsSent = 0;
-    _tick();
-    _timer = Timer.periodic(BleConstants.driveInterval, (_) => _tick());
+  void releaseAll() {
+    if (_pressed.isEmpty) return;
+    _pressed.clear();
+    if (_timer != null) _tick();
     notifyListeners();
+  }
+
+  void _evaluate() {
+    final shouldSend = _attached && _foreground && canDrive;
+    if (shouldSend && _timer == null) {
+      packetsSent = 0;
+      _tick(); // logo ao entrar em MANUAL, antes do dead-man de 350 ms
+      _timer = Timer.periodic(BleConstants.driveInterval, (_) => _tick());
+      notifyListeners();
+    } else if (!shouldSend && _timer != null) {
+      _pressed.clear();
+      _stopTimer(sendNeutral: false);
+    }
   }
 
   void _tick() {
-    if (!canDrive) {
-      release(sendNeutral: false);
-      return;
-    }
     final (left, right) = output;
     robot.sendDrive(left, right);
     packetsSent++;
   }
 
-  /// Para de enviar `DRIVE`. Com [sendNeutral], envia um único `DRIVE,0,0`
-  /// para neutralizar imediatamente; depois o dead-man do firmware leva o
-  /// robô a STOP.
-  void release({bool sendNeutral = true, bool notify = true}) {
-    if (!_held && _timer == null) return;
+  void _stopTimer({required bool sendNeutral, bool notify = true}) {
+    final wasSending = _timer != null;
     _timer?.cancel();
     _timer = null;
-    _held = false;
-    _throttle = 0;
-    _steering = 0;
-    if (sendNeutral && robot.isReady && robot.status?.state == RobotState.manual) {
-      robot.sendDrive(0, 0, force: true);
-    }
-    if (notify) notifyListeners();
+    if (wasSending && sendNeutral && canDrive) robot.sendDrive(0, 0, force: true);
+    if (wasSending && notify) notifyListeners();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // App em segundo plano ou sem foco: parar de enviar comandos.
-    if (state != AppLifecycleState.resumed) release();
-  }
-
-  void _onRobotChanged() {
-    if (_held && !canDrive) release(sendNeutral: false);
+    _foreground = state == AppLifecycleState.resumed;
+    if (!_foreground) {
+      _pressed.clear();
+      _stopTimer(sendNeutral: true);
+    } else {
+      _evaluate();
+    }
   }
 
   @override
   void dispose() {
-    release(sendNeutral: false, notify: false);
+    _timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _stopSub.cancel();
-    robot.removeListener(_onRobotChanged);
+    robot.removeListener(_evaluate);
     super.dispose();
   }
 }

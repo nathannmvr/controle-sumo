@@ -41,9 +41,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _body() => switch (_tab) {
         0 => const CockpitScreen(),
-        1 => const ManualScreen(),
         2 => const TelemetryScreen(),
         3 => const ConfigScreen(),
+        // 1 (Manual) abre em tela cheia; ver onDestinationSelected.
         _ => const SessionsScreen(),
       };
 
@@ -152,7 +152,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
+          onDestinationSelected: (i) {
+            if (i == 1) {
+              openManualControl(context);
+            } else {
+              setState(() => _tab = i);
+            }
+          },
           destinations: const [
             NavigationDestination(icon: Icon(Icons.dashboard), label: 'Cockpit'),
             NavigationDestination(icon: Icon(Icons.sports_esports), label: 'Manual'),

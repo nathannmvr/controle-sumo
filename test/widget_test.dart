@@ -1,7 +1,6 @@
 import 'package:controle_sumo/core/protocol.dart';
 import 'package:controle_sumo/ui/theme.dart';
 import 'package:controle_sumo/ui/widgets/brand.dart';
-import 'package:controle_sumo/ui/widgets/joystick.dart';
 import 'package:controle_sumo/ui/widgets/sensor_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,34 +55,5 @@ void main() {
     expect(find.text('FD:LIN'), findsOneWidget);
     expect(find.text('TE:OK'), findsOneWidget);
     expect(find.text('TD:OK'), findsOneWidget);
-  });
-
-  testWidgets('Joystick emite frente e volta ao centro', (tester) async {
-    final values = <Offset>[];
-    await tester.pumpWidget(_wrap(SizedBox(
-      width: 200,
-      height: 200,
-      child: Joystick(onChanged: values.add),
-    )));
-    final center = tester.getCenter(find.byType(Joystick));
-    final gesture = await tester.startGesture(center);
-    await gesture.moveTo(center.translate(0, -200));
-    await tester.pump();
-    expect(values.last.dy, closeTo(1.0, 0.01));
-    expect(values.last.dx, closeTo(0.0, 0.01));
-    await gesture.up();
-    await tester.pump();
-    expect(values.last, Offset.zero);
-  });
-
-  testWidgets('Joystick desabilitado não emite', (tester) async {
-    final values = <Offset>[];
-    await tester.pumpWidget(_wrap(SizedBox(
-      width: 200,
-      height: 200,
-      child: Joystick(onChanged: values.add, enabled: false),
-    )));
-    await tester.tap(find.byType(Joystick));
-    expect(values, isEmpty);
   });
 }

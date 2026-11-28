@@ -33,7 +33,7 @@ O `pubspec.lock` gerado no primeiro `pub get` trava as versões. O
 | :-- | :-- |
 | **Radar** (inicial) | Busca robôs pelo Service UUID `e7d80001-…` ou nome `SUMO*`, mostra RSSI e as instruções do PIN. |
 | **Cockpit** | Estado com a cor do LED do robô, modo AUTO/MANUAL, estratégia S1–S3, **PARAR**, **INICIAR** e **STATUS**, log de comandos/respostas. |
-| **Manual** | Joystick (T/G → `DRIVE,E,D`) e botão de habilitação (dead-man). |
+| **Manual** | Tela cheia na horizontal. Setas frente/trás à esquerda e esquerda/direita à direita, que viram `DRIVE,E,D`. PARAR no centro. |
 | **Sensores** | Barras dos 3 Sharp, histórico de ~30 s, chassi com os 4 TCRT5000, gravação manual. |
 | **Config** | Lê as 17 chaves via `GETCFG`, edita com `SET` dentro dos limites, `RESETCFG`. |
 | **Lutas** | Sessões gravadas, métricas estimadas e exportação CSV/JSON. |
@@ -94,11 +94,13 @@ dispositivo `SIMULADOR`.
   START/STOP/MODE/S1–S3 também esperam a mudança aparecer no Status.
 - **Status desatualizado**: sem Status por mais de 1,5 s, o app mostra um
   aviso e bloqueia START, ajustes e direção manual (PARAR continua liberado).
-- **Manual**: `DRIVE` só é enviado quando o Status diz `MANUAL` e o botão de
-  habilitação está pressionado, a cada 100 ms. Ao soltar o botão, trocar de
-  aba, pôr o app em segundo plano ou tocar PARAR, o app envia um único
-  `DRIVE,0,0` e para de enviar. Depois o dead-man de 350 ms do firmware leva o
-  robô a STOP, e é preciso INICIAR de novo para voltar a dirigir.
+- **Manual**: com a tela de setas aberta e o Status em `MANUAL`, o app envia
+  `DRIVE` a cada 100 ms: as setas pressionadas, ou `DRIVE,0,0` (parado) quando
+  nenhuma está pressionada. Esse envio contínuo mantém o firmware em MANUAL,
+  porque sem comandos por 350 ms ele volta a STOP. Ao sair da tela, pôr o app
+  em segundo plano, perder o link ou tocar PARAR, o app para de enviar e o
+  dead-man do firmware leva o robô a STOP. Para voltar a dirigir é preciso
+  INICIAR de novo.
 - **Config**: mostra só valores confirmados pelo firmware. Edição só em STOP.
   Valida os limites e `RMIN ≤ RMAX` localmente. Pede confirmação destacada para
   `TEST=0` e `BLEFS=0`.

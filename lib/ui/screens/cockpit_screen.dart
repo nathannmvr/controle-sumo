@@ -8,6 +8,7 @@ import '../format.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/led_indicator.dart';
+import 'manual_screen.dart';
 
 /// Tela 2: cockpit operacional (estado, modo, estratégia, STOP/START).
 class CockpitScreen extends StatelessWidget {
@@ -95,17 +96,32 @@ class CockpitScreen extends StatelessWidget {
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         foregroundColor: Theme.of(context).colorScheme.onPrimary,
                       ),
-                      onPressed: robot.isStopped && !robot.isBusy('START')
-                          ? () async {
-                              final o = await robot.start();
-                              if (context.mounted) showOutcome(context, o);
-                            }
-                          : null,
-                      child: const Column(
+                      // No modo MANUAL o INICIAR abre o controle por setas: é
+                      // ele que mantém o robô em MANUAL enviando DRIVE.
+                      onPressed: s?.mode == OperationMode.manual
+                          ? (robot.isReady ? () => openManualControl(context) : null)
+                          : robot.isStopped && !robot.isBusy('START')
+                              ? () async {
+                                  final o = await robot.start();
+                                  if (context.mounted) showOutcome(context, o);
+                                }
+                              : null,
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text('INICIAR', style: TextStyle(fontFamily: VulkarisFonts.display, fontSize: 22, fontWeight: FontWeight.w900)),
-                          Text('(contagem 3 s)', style: TextStyle(fontSize: 13)),
+                          FittedBox(
+                            child: Text(
+                                s?.mode == OperationMode.manual ? 'CONTROLE' : 'INICIAR',
+                                style: const TextStyle(
+                                    fontFamily: VulkarisFonts.display,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900)),
+                          ),
+                          Text(
+                              s?.mode == OperationMode.manual
+                                  ? '(abrir setas)'
+                                  : '(contagem 3 s)',
+                              style: const TextStyle(fontSize: 13)),
                         ],
                       ),
                     ),
