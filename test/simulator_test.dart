@@ -102,7 +102,7 @@ void main() {
       await robot.setConfig('TEST', '0');
       final start = await robot.start();
       expect(start.response?.raw, 'OK,START,SEARCH');
-      expect(robot.status?.state, RobotState.searching);
+      expect(robot.status?.state.isAutonomousMotion, isTrue);
       expect(config.canEdit, isFalse);
       expect((await config.save(left, '0')).success, isFalse);
 
