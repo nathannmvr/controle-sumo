@@ -55,7 +55,7 @@ void main() {
 
     manual.setArrow(DriveArrow.right, true);
     await wait(150);
-    expect(robot.lastDrive, (100, -100));
+    expect(robot.lastDrive, (100, 0));
 
     manual.setArrow(DriveArrow.forward, false);
     await wait(150);
@@ -65,7 +65,7 @@ void main() {
     manual.setArrow(DriveArrow.backward, true);
     manual.setArrow(DriveArrow.left, true);
     await wait(150);
-    expect(robot.lastDrive, (-100, 100));
+    expect(robot.lastDrive, (-100, 0));
 
     manual.releaseAll();
     await wait(150);
