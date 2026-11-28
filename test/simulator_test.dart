@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:controle_sumo/core/ble_constants.dart';
+import 'package:controle_sumo/core/config_keys.dart';
 import 'package:controle_sumo/data/simulated_robot.dart';
 import 'package:controle_sumo/data/sumo_ble_service.dart';
+import 'package:controle_sumo/state/config_controller.dart';
 import 'package:controle_sumo/state/robot_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,6 +47,29 @@ void main() {
 
     final unknown = await robot.getConfig('XYZ');
     expect(unknown.response?.errorCode, 'CFG,KEY');
+  });
+
+  test('MANUAL=100 é salvo e exibido após confirmação do robô', () async {
+    final config = ConfigController(robot);
+    try {
+      await config.loadAll();
+      final manual = configSpecFor('MANUAL')!;
+      expect(config.value('MANUAL'), '100');
+
+      final saved = await config.save(manual, '100');
+      expect(saved.success, isTrue);
+      expect(saved.command, 'SET,MANUAL,100');
+      expect(saved.response?.raw, 'OK,CFG,MANUAL,100');
+      expect(config.value('MANUAL'), '100');
+
+      final read = await robot.getConfig('MANUAL');
+      expect(read.response?.raw, 'CFG,MANUAL,100');
+
+      final aboveLimit = await config.save(manual, '101');
+      expect(aboveLimit.success, isFalse);
+    } finally {
+      config.dispose();
+    }
   });
 
   test('manual: contagem, DRIVE e dead-man de 350 ms', () async {

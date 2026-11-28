@@ -98,7 +98,7 @@ A característica Resposta armazena somente a resposta mais recente. Portanto, o
 | `ATTACK` | velocidade de ataque (%) | `50` | `0–100` |
 | `AGG` | velocidade de ataque agressivo (%) | `70` | `0–100` |
 | `ESCAPE` | velocidade de fuga (%) | `35` | `0–100` |
-| `MANUAL` | limite de velocidade manual (%) | `35` | `10–60` |
+| `MANUAL` | limite de velocidade manual (%) | `100` | `10–100` |
 | `RANGE` | alcance máximo de alvo (cm) | `95.0` | `20–150` |
 | `MEMORY` | persistência após perder alvo (ms) | `270` | `0–1000` |
 | `SHK` | coeficiente Sharp | `10650.08` | `100–50000` |
@@ -264,7 +264,7 @@ O layout deve ser voltado para **uso em competição**: botões grandes, contras
 
 ### 3.3. Tela 3: Controle manual
 
-* Dois eixos de comando entre -100 e 100 (acelerador `T` e direção `G`) convertidos pelo app em `E=clamp(T+G)` e `D=clamp(T-G)`, enviados em `DRIVE,<E>,<D>`. O firmware limita a velocidade pelo parâmetro `MANUAL` (padrão 35%).
+* Dois eixos de comando entre -100 e 100 (acelerador `T` e direção `G`) convertidos pelo app em `E=clamp(T+G)` e `D=clamp(T-G)`, enviados em `DRIVE,<E>,<D>`. O firmware limita a velocidade pelo parâmetro `MANUAL` (padrão 100%).
 * Manter pressionado um controle de habilitação (dead-man) enquanto dirige. O app envia um pacote `DRIVE` a cada 100 ms enquanto o controle está ativo; se os pacotes pararem por mais de 350 ms, o firmware põe os motores em neutro e retorna a `STOP`.
 * A troca de modo exige `STOP`. A entrada no modo manual também passa pela contagem de 3 segundos. A detecção de qualquer sensor de borda no modo manual para os motores e entra em `FAULT`; não executa uma manobra autônoma de fuga.
 * Ao enviar o app para segundo plano, perder foco, liberar o dead-man ou tocar em `STOP`, parar de enviar comandos. O dead-man do firmware permanece como proteção independente do app.

@@ -161,8 +161,8 @@ const List<ConfigKeySpec> configKeys = [
     group: ConfigGroup.speeds,
     type: ConfigType.integer,
     min: 10,
-    max: 60,
-    defaultValue: '35',
+    max: 100,
+    defaultValue: '100',
     unit: '%',
   ),
   ConfigKeySpec(

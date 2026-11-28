@@ -64,6 +64,14 @@ void main() {
       expect(ok.kind, ResponseKind.ok);
       expect(ok.configKey, 'SEARCH');
       expect(ok.configValue, '30');
+
+      final manualSet = RobotResponse.parse('OK,CFG,MANUAL,100');
+      expect(manualSet.configKey, 'MANUAL');
+      expect(manualSet.configValue, '100');
+
+      final manualGet = RobotResponse.parse('CFG,MANUAL,100');
+      expect(manualGet.configKey, 'MANUAL');
+      expect(manualGet.configValue, '100');
     });
 
     test('erro conhecido tem mensagem legível', () {
@@ -104,6 +112,7 @@ void main() {
       expect(mixDrive(50, 20), (70, 30));
       expect(mixDrive(80, 50), (100, 30));
       expect(mixDrive(-100, -100), (-100, 0));
+      expect(driveCommand(-100, 100), 'DRIVE,-100,100');
       expect(driveCommand(120, -130), 'DRIVE,100,-100');
     });
   });
@@ -111,9 +120,15 @@ void main() {
   group('ConfigKeySpec', () {
     test('valida limites publicados', () {
       final manual = configSpecFor('MANUAL')!;
+      expect(manual.min, 10);
+      expect(manual.max, 100);
+      expect(manual.defaultValue, '100');
+      expect(manual.validate('10'), isNull);
       expect(manual.validate('35'), isNull);
+      expect(manual.validate('100'), isNull);
+      expect(manual.validate('9'), isNotNull);
       expect(manual.validate('5'), isNotNull);
-      expect(manual.validate('61'), isNotNull);
+      expect(manual.validate('101'), isNotNull);
       expect(manual.validate('3.5'), isNotNull);
 
       final shp = configSpecFor('SHP')!;

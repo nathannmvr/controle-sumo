@@ -120,7 +120,7 @@ class _CenterPanel extends StatelessWidget {
     final (left, right) = manual.output;
     final reason = manual.blockedReason;
     final inManualMode = s?.mode == OperationMode.manual;
-    final limit = config.value('MANUAL') ?? '35';
+    final limit = config.value('MANUAL') ?? '100';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
