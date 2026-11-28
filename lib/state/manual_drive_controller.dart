@@ -44,8 +44,15 @@ class ManualDriveController extends ChangeNotifier with WidgetsBindingObserver {
       (_pressed.contains(DriveArrow.right) ? 100 : 0) -
       (_pressed.contains(DriveArrow.left) ? 100 : 0);
 
-  /// Velocidades enviadas: E = clamp(T + G), D = clamp(T − G).
-  (int, int) get output => mixDrive(throttle, steering);
+
+  /// Diagonais com frente/tras e esquerda/direita pivotam conforme a seta lateral.
+  (int, int) get output {
+    final t = throttle;
+    final g = steering;
+    if (t != 0 && g < 0) return (-100, 100);
+    if (t != 0 && g > 0) return (100, -100);
+    return mixDrive(t, g);
+  }
 
   /// Status MANUAL recente e link pronto.
   bool get canDrive =>
