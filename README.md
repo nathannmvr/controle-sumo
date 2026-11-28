@@ -49,6 +49,10 @@ A versão vem de `version:` no `pubspec.yaml`. O número do build é o número d
 
 O APK é assinado com a chave da equipe, guardada nos Secrets do repositório: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. Por isso as versões novas instalam por cima das antigas. Para gerar um release assinado localmente, crie `android/key.properties` (não vai para o Git) com `storeFile`, `storePassword`, `keyAlias` e `keyPassword`. Sem esse arquivo, o build usa a chave de debug.
 
+## Atualização do app Android
+
+Na tela Radar, o grupo **Atualização do app** permite consultar a última Release do GitHub, baixar o APK e abrir o instalador do Android. Na primeira atualização, o sistema pode pedir que o usuário permita instalações desta fonte e sempre pede confirmação para instalar. Para substituir a versão instalada, a Release precisa usar a mesma chave de assinatura. No iOS, atualizações seguem o canal de distribuição do app, como App Store ou TestFlight.
+
 ## Identidade visual
 
 O visual segue o site da Vulkaris Robotics Team (vulkaris.vercel.app).

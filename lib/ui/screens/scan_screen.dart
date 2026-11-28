@@ -9,6 +9,7 @@ import '../../data/sumo_ble_service.dart';
 import '../../state/robot_controller.dart';
 import '../app_scope.dart';
 import '../theme.dart';
+import '../widgets/app_update_card.dart';
 import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import 'home_screen.dart';
@@ -176,6 +177,7 @@ class _ScanScreenState extends State<ScanScreen> {
               if (_error != null)
                 _InfoCard(color: SumoColors.stop, icon: Icons.error, text: _error!),
               const VulkarisHero(),
+              const AppUpdateCard(),
               const _PairingHelp(),
               Card(
                 child: ListTile(
