@@ -207,6 +207,43 @@ class ConnectionBanner extends StatelessWidget {
             Icons.timer_off,
             'Telemetria desatualizada (> 1,5 s sem status)'
             '${last == null ? '' : ' — último às ${fmtTime(last)}'}',
+            action: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              children: [
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  onPressed: robot.isRefreshingTelemetry
+                      ? null
+                      : () async {
+                          final outcome =
+                              await robot.refreshTelemetry(force: true);
+                          if (context.mounted && outcome != null) {
+                            showOutcome(context, outcome);
+                          }
+                        },
+                  child: Text(robot.isRefreshingTelemetry
+                      ? 'ATUALIZANDO…'
+                      : 'STATUS'),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  onPressed: robot.isConnecting
+                      ? null
+                      : () async {
+                          final ok = await robot.reconnect();
+                          if (!ok && context.mounted) {
+                            showMessage(
+                              context,
+                              robot.errorMessage ?? 'Falha ao reconectar.',
+                              error: true,
+                            );
+                          }
+                        },
+                  child: const Text('RECONECTAR'),
+                ),
+              ],
+            ),
           );
         }
         return const SizedBox.shrink();

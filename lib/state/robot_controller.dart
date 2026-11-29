@@ -103,6 +103,10 @@ class RobotController extends ChangeNotifier {
   final List<StreamSubscription<Object?>> _subs = [];
   Timer? _staleTimer;
   Timer? _rssiTimer;
+  Future<CommandOutcome?>? _telemetryRefresh;
+  DateTime? _lastTelemetryRefresh;
+  bool _rssiReadInFlight = false;
+  bool _disposed = false;
 
   LinkPhase _phase = LinkPhase.disconnected;
   BluetoothDevice? _lastDevice;
@@ -138,7 +142,9 @@ class RobotController extends ChangeNotifier {
   bool get isConnecting =>
       _phase == LinkPhase.connecting || _phase == LinkPhase.pairing;
   bool get canReconnect =>
-      (_lastDevice != null || _demo) && !isReady && !isConnecting;
+      (_lastDevice != null || _demo) &&
+      !isConnecting &&
+      (!isReady || isStale);
 
   RobotStatusModel? get status => _status;
   RobotSensorModel? get sensors => _sensors;
@@ -161,6 +167,7 @@ class RobotController extends ChangeNotifier {
   bool get isStopped => canOperate && _status?.state == RobotState.stopped;
 
   bool isBusy(String head) => _busy.contains(head);
+  bool get isRefreshingTelemetry => _telemetryRefresh != null;
 
   /// Emite quando a conexão fica pronta (após pareamento).
   Stream<void> get readyEvents => _readyController.stream;
@@ -337,6 +344,34 @@ class RobotController extends ChangeNotifier {
   Future<CommandOutcome> requestStatus() =>
       _command('STATUS', busyKey: 'STATUS');
 
+  /// Solicita um Status para recuperar notificações BLE perdidas.
+  /// A recuperação automática respeita um intervalo para não sobrecarregar o link.
+  Future<CommandOutcome?> refreshTelemetry({bool force = false}) {
+    if (_disposed || !isReady) return Future.value(null);
+    final current = _telemetryRefresh;
+    if (current != null) return current;
+
+    final now = DateTime.now();
+    final last = _lastTelemetryRefresh;
+    if (!force &&
+        last != null &&
+        now.difference(last) < const Duration(seconds: 5)) {
+      return Future.value(null);
+    }
+
+    _lastTelemetryRefresh = now;
+    late final Future<CommandOutcome?> refresh;
+    refresh = requestStatus().whenComplete(() {
+      if (identical(_telemetryRefresh, refresh)) {
+        _telemetryRefresh = null;
+        if (!_disposed) notifyListeners();
+      }
+    });
+    _telemetryRefresh = refresh;
+    notifyListeners();
+    return refresh;
+  }
+
   Future<CommandOutcome> getConfig(String key) =>
       _command('GETCFG,$key', log: false);
 
@@ -496,6 +531,7 @@ class RobotController extends ChangeNotifier {
       _log('•', 'Estado: ${s.state.code}');
     }
     _lastStale = false;
+    _lastTelemetryRefresh = null;
     notifyListeners();
     _statusOut.add(s);
   }
@@ -515,21 +551,39 @@ class RobotController extends ChangeNotifier {
   }
 
   void _checkStale() {
+    if (_disposed) return;
     final stale = isStale;
     if (stale != _lastStale) {
       _lastStale = stale;
       if (stale && isReady) _log('!', 'Telemetria desatualizada (>1,5 s)');
       notifyListeners();
     }
+    if (stale && isReady) unawaited(_refreshStaleTelemetry());
+  }
+
+  Future<void> _refreshStaleTelemetry() async {
+    try {
+      await refreshTelemetry();
+    } catch (_) {
+      // O banner e o botão de reconexão continuam disponíveis se falhar.
+    }
   }
 
   void _startRssi() {
     _rssiTimer?.cancel();
     _rssiTimer = Timer.periodic(const Duration(seconds: 2), (_) async {
-      final value = await _ble.readRssi();
-      if (value != null && value != _rssi) {
-        _rssi = value;
-        notifyListeners();
+      if (_disposed || _rssiReadInFlight || !isReady) return;
+      _rssiReadInFlight = true;
+      try {
+        final value = await _ble.readRssi();
+        if (!_disposed && isReady && value != null && value != _rssi) {
+          _rssi = value;
+          notifyListeners();
+        }
+      } catch (_) {
+        // Falha ao ler RSSI não pode interromper a atualização da telemetria.
+      } finally {
+        _rssiReadInFlight = false;
       }
     });
   }
@@ -546,6 +600,8 @@ class RobotController extends ChangeNotifier {
     _lastResponse = null;
     _history.clear();
     lastDrive = null;
+    _telemetryRefresh = null;
+    _lastTelemetryRefresh = null;
   }
 
   void _setPhase(LinkPhase p) {
@@ -560,6 +616,7 @@ class RobotController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _staleTimer?.cancel();
     _stopRssi();
     for (final s in _subs) {
