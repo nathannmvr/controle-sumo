@@ -107,8 +107,8 @@ A característica Resposta armazena somente a resposta mais recente. Portanto, o
 | `SHP` | expoente Sharp | `-0.935` | `-1.5–-0.1` |
 | `SHO` | offset Sharp (cm) | `-10.0` | `-50–50` |
 | `RMIN` | recuo mínimo da borda (ms) | `180` | `50–1000` e ≤ `RMAX` |
-| `RMAX` | recuo máximo da borda (ms) | `600` | `50–2000` e ≥ `RMIN` |
-| `TURN` | duração do giro de fuga (ms) | `230` | `50–1000` |
+| `RMAX` | recuo máximo da borda (ms) | `600` | `50–8000` e ≥ `RMIN` |
+| `TURN` | duração do giro de fuga (ms) | `230` | `50–3000` |
 
 Exemplos: `GETCFG,SEARCH` → `CFG,SEARCH,26`; `SET,SEARCH,30` → `OK,CFG,SEARCH,30`; `GETCFG,INVESQ` → `CFG,INVESQ,0`; `SET,INVDIR,0` → `OK,CFG,INVDIR,0`. `INVESQ` e `INVDIR` são independentes e aceitam somente `0` ou `1`. `RESETCFG` restaura os padrões e seleciona `AUTO`/`S1`. O app deve recarregar os valores ao conectar e refletir o valor confirmado pelo firmware, não apenas o valor digitado.
 
