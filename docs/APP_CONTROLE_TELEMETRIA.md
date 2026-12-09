@@ -102,7 +102,7 @@ A característica Resposta armazena somente a resposta mais recente. Portanto, o
 | `ESCAPE` | velocidade de fuga (%) | `35` | `0–100` |
 | `MANUAL` | limite de velocidade manual (%) | `100` | `10–100` |
 | `RANGE` | alcance máximo de alvo (cm) | `95.0` | `20–150` |
-| `MEMORY` | persistência após perder alvo (ms) | `270` | `0–1000` |
+| `MEMORY` | persistência após perder alvo | `270` | `0` = ilimitada; `1–999999999` ms |
 | `SHK` | coeficiente Sharp | `10650.08` | `100–50000` |
 | `SHP` | expoente Sharp | `-0.935` | `-1.5–-0.1` |
 | `SHO` | offset Sharp (cm) | `-10.0` | `-50–50` |

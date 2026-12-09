@@ -202,9 +202,10 @@ const List<ConfigKeySpec> configKeys = [
     group: ConfigGroup.target,
     type: ConfigType.integer,
     min: 0,
-    max: 1000,
+    max: 999999999,
     defaultValue: '270',
     unit: 'ms',
+    help: 'Digite 0 para Ilimitado; de 1 a 999.999.999 ms para definir a duração.',
   ),
   ConfigKeySpec(
     key: 'SHK',

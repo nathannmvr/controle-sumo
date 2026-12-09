@@ -106,6 +106,11 @@ class _ConfigTile extends StatelessWidget {
     final value = config.value(spec.key);
     final error = config.loadError(spec.key);
     final busy = config.busyKey == spec.key;
+    final displayedValue = value == null
+        ? '—'
+        : spec.key == 'MEMORY' && value == '0'
+            ? 'Ilimitado'
+            : '$value${spec.unit.isEmpty ? '' : ' ${spec.unit}'}';
     final subtitle = [
       spec.key,
       if (spec.help.isNotEmpty) spec.help,
@@ -136,7 +141,7 @@ class _ConfigTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  value == null ? '—' : '$value${spec.unit.isEmpty ? '' : ' ${spec.unit}'}',
+                  displayedValue,
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
                 ),
                 if (config.canEdit && value != null) const Icon(Icons.edit, size: 20),
